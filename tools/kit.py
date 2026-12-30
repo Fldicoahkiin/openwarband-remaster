@@ -194,7 +194,7 @@ def save(name, build, levels=3):
     done, last = [], None
     for level in range(levels):
         piece = join(list(build(level)), name + LEVELS[level])
-        if last and triangles(piece) > last * 0.5: simplify(piece, last // 3)
+        if last and triangles(piece) > last * 0.5: simplify(piece, max(last // 3, 12))
         solid = piece.modifiers.new("triangles", "TRIANGULATE")
         solid.min_vertices = 4
         apply(piece)

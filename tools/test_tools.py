@@ -361,6 +361,18 @@ class Collecting(unittest.TestCase):
                 self.assertEqual(calls, [])
 
 
+    def test_one_failure_does_not_stop_the_others(self):
+        moved = []
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            for name, entry in (("a", Downloads.ENTRY), ("b", "5"), ("c", Downloads.ENTRY)):
+                (root / "materials" / name).mkdir(parents=True)
+                (root / "materials" / name / "material.toml").write_text(FORM + f"\n[originals]\ncolor = {entry}\n")
+            with unittest.mock.patch.multiple(originals, HOME=root, download=lambda name: originals.stop("gone", "没了") if name == "a" else None, upload=lambda name, _: moved.append(name)):
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaisesRegex(SystemExit, "Not moved: a, b"): originals.collect("us/ours")
+        self.assertEqual(moved, ["c"])
+
+
 class Claims(unittest.TestCase):
     NOW = datetime.datetime(2027, 1, 31, tzinfo=datetime.timezone.utc)
 
@@ -368,7 +380,7 @@ class Claims(unittest.TestCase):
         def ago(n): return (self.NOW - datetime.timedelta(days=n)).isoformat().replace("+00:00", "Z")
         issue = {"title": title, "number": number, "created_at": ago(days)}
         written = [{"user": {"login": who}, "body": body, "created_at": ago(n)} for who, body, n in comments]
-        return claims.decide(issue, written, self.NOW, **({"first": {"bucket_b": 5, "cup": 5}, "finished": {"barrel"}, "reviewed": set(), "wanted": {"bucket_b", "barrel", "cup"}} | more))
+        return claims.decide(issue, claims.when(issue["created_at"]), written, self.NOW, **({"first": {"bucket_b": 5, "cup": 5}, "finished": {"barrel"}, "reviewed": set(), "wanted": {"bucket_b", "barrel", "cup"}} | more))
 
     def test_quiet_claims(self):
         reminder = (claims.BOT, claims.REMINDER, 7)
@@ -384,6 +396,20 @@ class Claims(unittest.TestCase):
         self.assertEqual(self.decide(days=30, comments=[("joker", claims.REMINDER, 20)]), "remind")
 
     def test_in_review_is_never_quiet(self): self.assertIsNone(self.decide(days=90, reviewed={"bucket_b"}))
+    def test_old_issue_with_a_new_title_does_not_push_in(self):
+        old = {"title": "claim: cup", "number": 2, "created_at": "2026-01-01T00:00:00Z"}
+        def event(kind, day, before=""): return {"event": kind, "created_at": f"2027-01-{day:02}T00:00:00Z", "rename": {"from": before, "to": "claim: cup"}}
+        for events, day in (([], None), ([event("labeled", 9)], None), ([event("renamed", 9, "A question")], 9), ([event("renamed", 9, "claim: jug")], 9),
+                            ([event("renamed", 9, "Claim: cup ")], None), ([event("renamed", 3, "A question"), event("reopened", 12)], 12)):
+            self.assertEqual(claims.claimed_at(old, events), datetime.datetime(2027, 1, day, tzinfo=datetime.timezone.utc) if day else claims.when(old["created_at"]))
+
+        answers = {"issues?": [old | {"labels": [{"name": "claim"}], "comments": 0}, {"title": "claim: cup", "number": 40, "created_at": "2027-01-05T00:00:00Z", "labels": [{"name": "claim"}], "comments": 0}],
+                   "issues/2/events": [event("renamed", 9, "A question")], "issues/40/events": []}
+        with unittest.mock.patch.object(claims, "pages", side_effect=lambda path: next(answer for part, answer in answers.items() if part in path)), contextlib.redirect_stdout(io.StringIO()) as out:
+            claims.main("us/ours", True)
+        self.assertIn("#2: double", out.getvalue())
+        self.assertNotIn("#40: double", out.getvalue())
+
     def test_double(self): self.assertEqual(self.decide(number=9), "double")
     def test_finished(self): self.assertEqual(self.decide(title="Claim: barrel"), "done")
 

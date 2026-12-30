@@ -22,26 +22,40 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
-      - run: "python -m pip install --only-binary=:all: -r tools/requirements.txt"
+      # --collect needs nothing but Python itself, so no package runs where the token can write.
       - run: python tools/originals.py --collect "$GITHUB_REPOSITORY"
-      - name: Open a pull request with the new addresses
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Commit the new addresses
+        id: commit
+        # Also after a failure, for the pictures that did move.
+        if: ${{ !cancelled() }}
         run: |
           if git diff --quiet -- materials; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C originals-moved
           git commit -m "chore: take originals from our own release" -- materials
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Open a pull request with them
+        if: ${{ !cancelled() && steps.commit.outputs.changed == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
           git push --force origin originals-moved
-          if [ "$(gh pr list --head originals-moved --state open --json number --jq length)" = 0 ]; then
+          # A fork can have a branch of the same name. Only our own branch and our own bot count.
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:originals-moved" \
+            --jq '[.[] | select(.head.repo.full_name == env.GITHUB_REPOSITORY and .user.login == "github-actions[bot]")] | length')
+          if [ "$open" = 0 ]; then
             gh pr create --base main --head originals-moved --title "chore: take originals from our own release" \
               --body "The full-size pictures are copied and their checksums are right. Only addresses change here. 大图已搬好，校验值正确，这里只改地址。"
           fi

@@ -29,15 +29,28 @@ def when(text): return datetime.datetime.fromisoformat(text.replace("Z", "+00:00
 def mesh_of(issue): return CLAIM.fullmatch(issue["title"].strip())[1].lower()
 
 
-def decide(issue, comments, now, first, finished, reviewed, wanted):
-    """What to do with one claim: the name of a text, or None. `first` maps a mesh to the number of its oldest open claim."""
+def claimed_at(issue, events):
+    """Since when an issue claims its mesh. An old issue that gets a new title or is opened again counts from that moment,
+    so nobody can push in before a claim that is already there."""
+    mesh, since = mesh_of(issue), when(issue["created_at"])
+    for event in events:
+        if event["event"] == "reopened": since = max(since, when(event["created_at"]))
+        if event["event"] == "renamed":
+            before = CLAIM.fullmatch(event["rename"]["from"].strip())
+            if not before or before[1].lower() != mesh: since = max(since, when(event["created_at"]))
+    return since
+
+
+def decide(issue, since, comments, now, first, finished, reviewed, wanted):
+    """What to do with one claim: the name of a text, or None. `since` is when it began, and `first` maps a mesh to the
+    number of the claim that came first."""
     mesh = mesh_of(issue)
     ours = [comment for comment in comments if comment["user"]["login"] == BOT]
     if mesh not in wanted: return None if any(UNKNOWN in comment["body"] for comment in ours) else "unknown"
     if mesh in finished: return "done"
     if first[mesh] != issue["number"]: return "double"
     if mesh in reviewed: return None
-    heard = max([when(issue["created_at"])] + [when(comment["created_at"]) for comment in comments if comment["user"]["login"] != BOT])
+    heard = max([since] + [when(comment["created_at"]) for comment in comments if comment["user"]["login"] != BOT])
     reminders = [when(comment["created_at"]) for comment in ours if REMINDER in comment["body"] and when(comment["created_at"]) > heard]
     if reminders: return "free" if now - reminders[-1] >= GRACE else None
     return "remind" if now - heard >= QUIET else None
@@ -60,15 +73,16 @@ def main(repository, dry):
     reviewed = {found[1] for thing in things if "pull_request" in thing and (found := REMAKE.fullmatch(thing["title"].strip()))}
     finished = {path.stem for path in (HOME / "props").glob("*/*.glb")}
     wanted = {name for name, kind in categories("prop").items() if kind not in SKIPPED}
+    since = {claim["number"]: claimed_at(claim, pages(f"repos/{repository}/issues/{claim['number']}/events")) for claim in claims}
     first = {}
-    for claim in claims: first.setdefault(mesh_of(claim), claim["number"])
+    for claim in sorted(claims, key=lambda claim: (since[claim["number"]], claim["number"])): first.setdefault(mesh_of(claim), claim["number"])
     now = datetime.datetime.now(datetime.timezone.utc)
     for claim in claims:
         number = str(claim["number"])
         if not any(label["name"] == "claim" for label in claim["labels"]):
             print(f"#{number}: label")
             if not dry: gh("issue", "edit", number, "--repo", repository, "--add-label", "claim")
-        what = decide(claim, pages(f"repos/{repository}/issues/{number}/comments"), now, first, finished, reviewed, wanted)
+        what = decide(claim, since[claim["number"]], pages(f"repos/{repository}/issues/{number}/comments") if claim["comments"] else [], now, first, finished, reviewed, wanted)
         if not what: continue
         print(f"#{number}: {what}")
         if dry: continue

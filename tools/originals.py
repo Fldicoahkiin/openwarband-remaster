@@ -171,11 +171,19 @@ def upload(name, repository):
 
 
 def collect(repository):
+    """Moves what it can. One material that fails does not keep the others waiting."""
+    failed = []
     for path in sorted((HOME / "materials").glob("*/material.toml")):
         name = path.parent.name
-        if not NAME.fullmatch(name) or all(original["url"].startswith(f"https://github.com/{repository}/") for original in noted(name).values()): continue
-        download(name)
-        upload(name, repository)
+        if not NAME.fullmatch(name): continue
+        try:
+            if all(original["url"].startswith(f"https://github.com/{repository}/") for original in noted(name).values()): continue
+            download(name)
+            upload(name, repository)
+        except (SystemExit, OSError) as why:
+            print(f"{name}: {why}", file=sys.stderr)
+            failed.append(name)
+    if failed: stop(f"Not moved: {', '.join(failed)}", f"没有搬成：{'、'.join(failed)}")
 
 
 def download(name):
