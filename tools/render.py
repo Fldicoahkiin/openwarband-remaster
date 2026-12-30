@@ -21,21 +21,23 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from common import HOME, LEVELS, NAME, stop
+from common import HOME, LEVELS, NAME, inside, material_name, plain as words, stop
 
 SIDE = 900
 
 
 def picture(material, kind):
     """The full size if it is on this computer, otherwise what is in the repository."""
-    for path in (HOME / "originals" / material / f"{kind}.png", HOME / "materials" / material / f"{kind}.webp"):
+    for place, end in (("originals", "png"), ("materials", "webp"), ("materials", "png")):
+        path = inside(HOME / place / material / f"{kind}.{end}", HOME / place)
         if path.exists(): return bpy.data.images.load(str(path), check_existing=True)
 
 
 def paint(material):
     """Gives a material that only has a name its pictures."""
-    name = material.name.split(".")[0].removeprefix("materials/")
-    if not (HOME / "materials" / name).is_dir(): stop(f"There is no materials/{name}/", f"没有 materials/{name}/")
+    name = material_name(material.name)
+    if not name or not inside(HOME / "materials" / name, HOME / "materials").is_dir():
+        stop(f"The material {words(material.name, 60)!r} is unknown. It has to be materials/<name>, with a folder of that name.", f"不认识材质 {words(material.name, 60)!r}。名字要写成 materials/<名字>，并有同名文件夹。")
     material.use_nodes = True
     nodes, links = material.node_tree.nodes, material.node_tree.links
     nodes.clear()

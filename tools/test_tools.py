@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 import numpy as np
 from PIL import Image
@@ -177,6 +178,28 @@ class Rules(unittest.TestCase):
         self.write(change=lie)
         self.assertRegex(self.found(), "damaged")
 
+    def test_many_small_pieces(self):
+        """Each piece is allowed, and only their sum is not."""
+        def repeat(tree): tree["meshes"][0]["primitives"] *= 60
+        self.levels[MESH] = block(LOW, HIGH, 110)
+        self.write(change=repeat)
+        with unittest.mock.patch.object(glb, "unpack_attributes", side_effect=AssertionError): self.assertRegex(self.found(), "too large when it is unpacked|too many corners")
+
+    def test_sum_of_compressed_data(self):
+        def promise(tree):
+            view = {"buffer": 0, "byteOffset": 0, "byteLength": 64, "byteStride": 12, "count": 3_000_000, "mode": "ATTRIBUTES"}
+            tree["bufferViews"] += [{"buffer": 0, "byteLength": 1, "extensions": {glb.MESHOPT: view}} for _ in range(8)]
+        self.write(change=promise)
+        file, sizes = glb.File(self.prop / f"{MESH}.glb"), []
+        with unittest.mock.patch.object(glb, "unpack_attributes", side_effect=lambda data, count, stride: sizes.append(count * stride) or np.zeros((1, stride), np.uint8)):
+            with self.assertRaises(glb.Bad):
+                for index in range(12, 20): file.view(index)
+        self.assertLessEqual(sum(sizes), glb.MOST_UNPACKED)
+
+    def test_too_many_views(self):
+        self.write(change=lambda tree: tree["bufferViews"].extend([{"buffer": 0, "byteLength": 1}] * 600))
+        self.assertRegex(self.found(), "bufferViews")
+
     def test_cut_off(self):
         path = self.prop / f"{MESH}.glb"
         path.write_bytes(path.read_bytes()[:2000])
@@ -248,10 +271,47 @@ class Rules(unittest.TestCase):
 
 
 class Downloads(unittest.TestCase):
+    ENTRY = '{ size = 2048, sha256 = "' + "0" * 64 + '", url = "https://github.com/a/b/releases/download/c/d.png" }'
+
+    def test_only_known_names(self):
+        """The name becomes a file name, so ../../x would leave the folder."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            (root / "materials" / "plain").mkdir(parents=True)
+            for name in ("../../x", "/tmp/x", "colour", "color.png/../../x"):
+                (root / "materials" / "plain" / "material.toml").write_text(FORM + f'[originals]\n"{name}" = {self.ENTRY}\n')
+                with unittest.mock.patch.object(originals, "HOME", root), unittest.mock.patch.object(originals.urllib.request, "build_opener", side_effect=AssertionError):
+                    with self.assertRaisesRegex(SystemExit, "unknown name"): originals.download("plain")
+                report = check.Report()
+                check.material(report, root, "plain", set(), True)
+                self.assertTrue(any("unknown name" in line[2] for line in report.lines))
+            self.assertEqual({path.name for path in root.rglob("*")}, {"materials", "plain", "material.toml"})
+
+    def test_damaged_entries(self):
+        for entry in ("5", '{ size = 2048 }', self.ENTRY.replace("2048", "999"), self.ENTRY.replace("0" * 64, "x"), self.ENTRY.replace("}", ', more = "1" }')):
+            with self.assertRaisesRegex(ValueError, "damaged"): originals.entries(check.tomllib.loads(f"[originals]\ncolor = {entry}\n"))
+
+    def test_stays_in_the_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            (root / "in").mkdir()
+            (root / "in" / "link").symlink_to(root)
+            for path in (root / "x.png", root / "in" / ".." / "x.png", root / "in" / "link" / "x.png"):
+                with self.assertRaisesRegex(SystemExit, "outside"): originals.fetch("https://github.com/a/b/releases/download/c/d.png", "0" * 64, path, root / "in")
+            (root / "materials" / "plain").mkdir(parents=True)
+            (root / "materials" / "plain" / "material.toml").write_text(FORM + f"[originals]\ncolor = {self.ENTRY}\n")
+            (root / "originals").symlink_to("/tmp")
+            with unittest.mock.patch.object(originals, "HOME", root), self.assertRaisesRegex(SystemExit, "outside"): originals.download("plain")
+            self.assertEqual(common.inside(root / "in" / "x.png", root / "in"), root / "in" / "x.png")
+
+    def test_names_of_materials(self):
+        self.assertEqual([common.material_name(name) for name in ("materials/old_planks", "materials/old_planks.001")], ["old_planks"] * 2)
+        for name in ("materials/../../x", "materials//etc", "old_planks", "materials/a/b", "materials/", "materials/A", "materials/a.0001", "materials/a\n", "x/materials/a"): self.assertIsNone(common.material_name(name), name)
+
     def test_only_releases_on_github(self):
         for address in ("http://github.com/a/b/releases/download/c/d.png", "https://example.com/a/b/releases/download/c/d.png", "https://github.com/a/b/raw/main/d.png",
                         "https://github.com@example.com/a/b/releases/download/c/d.png", "https://github.com/a/b/releases/download/../d.png\n"):
-            with self.assertRaises(ValueError): originals.fetch(address, "0" * 64, pathlib.Path("never"))
+            with self.assertRaises(ValueError): originals.fetch(address, "0" * 64, pathlib.Path("never"), pathlib.Path("."))
 
     def test_sent_on_elsewhere(self):
         with self.assertRaises(OSError): originals.OnlyGitHub().redirect_request(None, None, 302, "", {}, "https://example.com/x")

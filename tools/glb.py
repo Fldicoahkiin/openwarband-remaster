@@ -8,7 +8,10 @@ import numpy as np
 MOST_BYTES = 8 * 1024 * 1024
 MOST_JSON = 2 * 1024 * 1024
 MOST_CORNERS = 3_000_000
-MOST_THINGS = 256
+# For the whole file, however many pieces it is divided into.
+MOST_UNPACKED = 128 * 1024 * 1024
+MOST_NUMBERS = 32_000_000
+MOST = {"nodes": 64, "meshes": 16, "materials": 64, "accessors": 512, "bufferViews": 512, "buffers": 2, "images": 64, "animations": 64, "skins": 64, "cameras": 64}
 KINDS = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 MESHOPT = "EXT_meshopt_compression"
@@ -158,10 +161,11 @@ class File:
             if kind != 0x004E4942 or size > len(rest) - 8: raise broken("binary part")
             self.data = rest[8:8 + size]
         self.views = {}
-        self.corners = 0
-        for name in ("nodes", "meshes", "materials", "accessors", "bufferViews", "buffers", "images", "animations", "skins", "cameras"):
+        self.corners = self.unpacked = self.numbers = 0
+        for name, most in MOST.items():
             things = self.tree.setdefault(name, [])
-            if type(things) is not list or len(things) > MOST_THINGS * 8 or any(type(thing) is not dict for thing in things): raise broken(name)
+            if type(things) is not list or any(type(thing) is not dict for thing in things): raise broken(name)
+            need(len(things) <= most, f"The file has {len(things)} {name}, and {most} is the most.", f"文件里有 {len(things)} 个 {name}，最多 {most} 个。")
         used = self.tree.get("extensionsRequired", [])
         if type(used) is not list: raise broken("extensionsRequired")
         for name in used:
@@ -171,6 +175,12 @@ class File:
     def pick(self, name, index):
         things = self.tree[name]
         return things[number(index, len(things) - 1)]
+
+    def room(self, size, numbers=0):
+        """Counts what is about to be unpacked, and stops before the sum for the whole file gets too large."""
+        self.unpacked += size
+        self.numbers += numbers
+        need(self.unpacked <= MOST_UNPACKED and self.numbers <= MOST_NUMBERS, "The file becomes too large when it is unpacked. Use fewer triangles.", "文件解开以后太大。减少面数。")
 
     def view(self, index):
         if index in self.views: return self.views[index]
@@ -185,11 +195,11 @@ class File:
         stride = number(source.get("byteStride", 0), 256)
         if packed:
             count = number(packed.get("count"), MOST_CORNERS * 3, 1)
+            self.room(count * stride)
             if packed.get("mode") == "TRIANGLES":
                 if stride not in (2, 4): raise broken("triangle size")
                 data = unpack_triangles(data, count).astype(f"<u{stride}").tobytes()
             elif packed.get("mode") == "ATTRIBUTES":
-                if count * stride > MOST_CORNERS * 32: raise broken("too much data")
                 raw = unpack_attributes(data, count, stride)
                 how = packed.get("filter", "NONE")
                 if how == "EXPONENTIAL":
@@ -208,6 +218,7 @@ class File:
         kind = accessor.get("componentType")
         if kind not in kinds or WIDTHS.get(accessor.get("type")) != width: raise broken("type of data")
         count, dtype = number(accessor.get("count"), MOST_CORNERS * 3, 1), np.dtype(KINDS[kind])
+        self.room(0, count * width)
         data, stride = self.view(accessor.get("bufferView"))
         stride = stride or dtype.itemsize * width
         if stride < dtype.itemsize * width: raise broken("distance between entries")
@@ -240,7 +251,6 @@ class File:
         """Every node that draws something: name, points, normals, uvs, triangles and the material of each triangle.
         Points are turned to the axes of Blender: front is -Y, Z is up."""
         nodes = self.tree["nodes"]
-        if len(nodes) > MOST_THINGS: raise broken("too many nodes")
         for node in nodes:
             if "mesh" not in node: continue
             need(not node.get("children") and not any(nodes.index(node) in other.get("children", []) for other in nodes),

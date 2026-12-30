@@ -56,6 +56,18 @@ def plain(text, most=120):
     return text if len(text) <= most else text[:most] + "…"
 
 
+def inside(path, folder):
+    """The path, if it stays in the folder after every link and .. is followed."""
+    if not path.resolve().is_relative_to(folder.resolve()): stop(f"{plain(path)} lies outside of {folder.name}/.", f"{plain(path)} 不在 {folder.name}/ 里。")
+    return path
+
+
+def material_name(title):
+    """`old_planks` for a material called materials/old_planks, and None for any other name. Blender may add .001."""
+    found = re.fullmatch(r"materials/([a-z0-9_]{1,63})(?:\.\d{3})?", title)
+    return found and found[1]
+
+
 def table(name, root=HOME):
     with (root / "lists" / f"{name}.csv").open(encoding="utf-8", newline="") as file:
         return list(csv.DictReader(file))

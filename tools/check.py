@@ -19,7 +19,7 @@ import tempfile
 import tomllib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from common import BUDGETS, HOME, LEVELS, NAME, SKIPPED, box, budget, categories, plain, say, table
+from common import BUDGETS, HOME, LEVELS, NAME, SKIPPED, box, budget, categories, material_name, plain, say, table
 
 try:
     import numpy as np
@@ -158,8 +158,8 @@ def material(report, root, name, known, get_originals):
     if metres is not None and (type(metres) not in (int, float) or not 0.05 <= metres <= 100): metres = report.error(where, "`metres` must be a number from 0.05 to 100: what one repeat of the picture covers.", "`metres` 要是 0.05 到 100 的数：图案重复一次盖住多少米。")
     if not isinstance(replaces, list) or any(not isinstance(one, str) or one not in known for one in replaces): report.error(where, "`replaces` names an original material that is not in lists/props.csv.", "`replaces` 里有 lists/props.csv 没有的原版材质。")
     if not {"color.webp", "color.png"} & set(found): report.error(where, "color.webp is missing.", "缺少 color.webp。")
-    noted = data.get("originals", {})
-    if not isinstance(noted, dict): noted = report.error(where, "[originals] is damaged. Run tools/originals.py again.", "[originals] 坏了。重新运行 tools/originals.py。") or {}
+    try: noted = originals.entries(data)
+    except ValueError as why: noted = report.error(where, f"{why}. Run tools/originals.py {name} again.", f"{why}。重新运行 tools/originals.py {name}。") or {}
     values, memory, full = {}, 0, 0
     for kind in ("height", "color", "normal", "orm", "emission"):
         paths = [found[file] for file in (f"{kind}.webp", f"{kind}.png") if file in found]
@@ -173,11 +173,8 @@ def material(report, root, name, known, get_originals):
         look(report, where, kind, values[kind], metres is not None, values.get("height"))
         size, original = values[kind].shape[0], noted.get(kind)
         if original is not None:
-            if not isinstance(original, dict) or original.get("size") not in (2048, 4096) or not re.fullmatch(r"[0-9a-f]{64}", str(original.get("sha256"))):
-                report.error(where, f"[originals] {kind} is damaged. Run tools/originals.py {name}.", f"[originals] 的 {kind} 坏了。运行 tools/originals.py {name}。")
-                continue
             if size != 1024: report.error(where, f"{kind} has an original of {original['size']}, so the picture here must have 1024.", f"{kind} 的大图是 {original['size']}，仓库里的图要 1024。")
-            elif not originals.ADDRESS.fullmatch(str(original.get("url"))): report.error(where, f"The full-size {kind} is not uploaded. Run tools/originals.py {name} --upload you/openwarband-remaster.", f"{kind} 的大图还没上传。运行 tools/originals.py {name} --upload 你的用户名/openwarband-remaster。")
+            elif not originals.ADDRESS.fullmatch(original["url"]): report.error(where, f"The full-size {kind} is not uploaded. Run tools/originals.py {name} --upload you/openwarband-remaster.", f"{kind} 的大图还没上传。运行 tools/originals.py {name} --upload 你的用户名/openwarband-remaster。")
             elif get_originals: compare(report, where, kind, original, values[kind])
             size = original["size"]
         if kind == "color": full = size
@@ -191,7 +188,7 @@ def compare(report, where, kind, original, small):
     """Downloads the original and makes sure that it is the same picture as the small one."""
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder) / f"{kind}.png"
-        try: originals.fetch(original["url"], original["sha256"], path)
+        try: originals.fetch(original["url"], original["sha256"], path, pathlib.Path(folder))
         except (OSError, ValueError) as why: return report.error(where, f"The full-size {kind} cannot be downloaded: {plain(why)}", f"{kind} 的大图下载不了：{plain(why)}")
         large = picture(report, path, where, kind, original["size"], originals.MOST_BYTES, (2048, 4096))
     if large is None: return
@@ -298,8 +295,8 @@ def model(report, root, name, row, kind, path, checked):
         if file.tree[thing]: report.error(where, f"The GLB contains {english}. Export it with kit.save; pictures belong into materials/.", f"GLB 里带着{chinese}。用 kit.save 导出；贴图放进 materials/。")
     materials, used = [str(one.get("name", "")) for one in file.tree["materials"]], []
     for title in materials:
-        short = re.sub(r"\.\d+$", "", title).removeprefix("materials/")
-        if not title.startswith("materials/") or not NAME.fullmatch(short) or not (root / "materials" / short).is_dir():
+        short = material_name(title)
+        if not short or not (root / "materials" / short).is_dir():
             report.error(where, f"The material {plain(title, 60)!r} is unknown. Name it materials/<name>, with a folder of that name in materials/.", f"不认识材质 {plain(title, 60)!r}。名字写成 materials/<名字>，并在 materials/ 里有同名文件夹。")
             used.append(None)
             continue
@@ -353,6 +350,7 @@ def changed(report, root, base):
         path, parts = root / name, name.split("/")
         if path.is_symlink(): report.error(plain(name), "This is a link. Only plain files are accepted.", "这是链接。只收普通文件。")
         elif path.suffix.lower() in NOT_HERE and path.exists(): report.error(plain(name), "Files of this kind are not kept here. Files of the game never are.", "仓库里不放这种文件。游戏的文件更不能放。")
+        elif parts[0] in ("originals", "refs", "renders", "dist") and path.exists(): report.error(plain(name), f"{parts[0]}/ stays on your computer.", f"{parts[0]}/ 只留在自己电脑上。")
         elif path.is_file() and path.stat().st_size > glb.MOST_BYTES: report.error(plain(name), "The file is larger than 8 MB.", "文件超过 8 MB。")
         if parts[0] in ("props", "materials") and len(parts) > 2:
             if not NAME.fullmatch(parts[1]): report.error(plain("/".join(parts[:2])), "A folder has a name of small letters, digits and _.", "文件夹名只用小写字母、数字和 _。")

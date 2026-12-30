@@ -30,7 +30,7 @@ import urllib.parse
 import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from common import HOME, NAME, gh, plain, say, stop
+from common import HOME, NAME, gh, inside, plain, say, stop
 
 KINDS = ("color", "normal", "orm", "height", "emission")
 INSIDE = 1024
@@ -47,12 +47,13 @@ class OnlyGitHub(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(request, file, code, message, headers, address)
 
 
-def fetch(address, checksum, path):
-    """Downloads one picture from a release on GitHub, and keeps it only if the checksum is right."""
+def fetch(address, checksum, path, folder):
+    """Downloads one picture from a release on GitHub into `folder`, and keeps it only if the checksum is right."""
+    inside(path, folder)
     if not ADDRESS.fullmatch(address): raise ValueError(say("only files in a release on github.com are accepted", "只接受 github.com 的 Release 里的文件"))
     found, size = hashlib.sha256(), 0
     path.parent.mkdir(parents=True, exist_ok=True)
-    part = path.with_suffix(".part")
+    part = inside(path.with_suffix(".part"), folder)
     with urllib.request.build_opener(OnlyGitHub).open(address, timeout=60) as answer, part.open("wb") as out:
         while piece := answer.read(1 << 20):
             size += len(piece)
@@ -63,8 +64,22 @@ def fetch(address, checksum, path):
     part.replace(path)
 
 
+def entries(data):
+    """The part [originals] of a form that a stranger may have written, with nothing in it but what belongs there.
+    Raises ValueError otherwise."""
+    noted = data.get("originals", {})
+    if not isinstance(noted, dict): raise ValueError(say("[originals] is damaged", "[originals] 坏了"))
+    for kind, original in noted.items():
+        if kind not in KINDS: raise ValueError(say(f"[originals] has the unknown name {plain(kind, 40)!r}; only {', '.join(KINDS)} are accepted", f"[originals] 里有不认识的名字 {plain(kind, 40)!r}，只收 {'、'.join(KINDS)}"))
+        if not isinstance(original, dict) or set(original) != {"size", "sha256", "url"} or original["size"] not in (2048, 4096) or not re.fullmatch(r"[0-9a-f]{64}", str(original["sha256"])) or not isinstance(original["url"], str):
+            raise ValueError(say(f"[originals] {kind} is damaged", f"[originals] 的 {kind} 坏了"))
+    return noted
+
+
 def noted(name):
-    return tomllib.loads((HOME / "materials" / name / "material.toml").read_text(encoding="utf-8")).get("originals", {})
+    path = inside(HOME / "materials" / name / "material.toml", HOME / "materials")
+    try: return entries(tomllib.loads(path.read_text(encoding="utf-8")))
+    except ValueError as why: stop(f"materials/{name}/material.toml: {why}. Run tools/originals.py {name} again.", f"materials/{name}/material.toml：{why}。重新运行 tools/originals.py {name}。")
 
 
 def note(name, originals):
@@ -138,11 +153,13 @@ def upload(name, repository, release="originals"):
         print(original["url"])
 
 
-def download(name, folder=HOME / "originals"):
+def download(name):
+    folder = HOME / "originals"
+    inside(folder, HOME)
     for kind, original in noted(name).items():
         path = folder / name / f"{kind}.png"
         if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == original["sha256"]: continue
-        try: fetch(original["url"], original["sha256"], path)
+        try: fetch(original["url"], original["sha256"], path, folder)
         except (OSError, ValueError) as why: stop(f"{name} {kind}: {why}", f"{name} {kind}：{why}")
         print(path.relative_to(folder.parent))
 
