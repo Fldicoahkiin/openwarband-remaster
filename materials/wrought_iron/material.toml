@@ -1,0 +1,25 @@
+# The name players will see in the credits. 玩家在致谢里看到的名字。
+author = "Flacier"
+# Your name on GitHub. 你的 GitHub 用户名。
+github = "Fldicoahkiin"
+# CC-BY-4.0: anyone may use it and has to name you. CC0-1.0: anyone may use it. 前一种用了要署你的名，后一种随便用。
+license = "CC-BY-4.0"
+# Programs you worked with. 用了什么软件。
+made_with = "Python with numpy, see make.py"
+# Which AI did what, with the name of the tool. "none" if there was no AI. 哪个 AI 做了什么，写工具名；没用就写 "none"。
+ai = "Claude Code wrote make.py"
+# Anything the reviewer should know. 想告诉审查的人的话。
+notes = ""
+
+# How many metres one repeat of the picture covers. Take this line out if the picture is for one object only.
+# 图案重复一次盖住多少米。只给一件物体用、不重复的贴图，删掉这一行。
+metres = 1.0
+# Original materials it can stand in for, on objects that nobody has remade. Names are in lists/props.csv.
+# 还没重做的物体上，它能代替哪些原版材质。名字在 lists/props.csv 里。
+replaces = []
+
+[originals]
+color = { size = 2048, sha256 = "5b1ca10cef992fe3806a58b2ef0ab6242d7af6fbcf29fdf6a8ba2591cd38cee2", url = "https://github.com/Fldicoahkiin/openwarband-remaster/releases/download/originals/wrought_iron_color_5b1ca10cef99.png" }
+normal = { size = 2048, sha256 = "78f5d28dfe918ea79532fdcbdb828d4eecef5bbd68a7aa5b7c992ac94c78c4ac", url = "https://github.com/Fldicoahkiin/openwarband-remaster/releases/download/originals/wrought_iron_normal_78f5d28dfe91.png" }
+orm = { size = 2048, sha256 = "a0b43f6c7fbd9cdc2923d4db7bc4e155e776dc8c4fa417464dca821e27b52dac", url = "https://github.com/Fldicoahkiin/openwarband-remaster/releases/download/originals/wrought_iron_orm_a0b43f6c7fbd.png" }
+height = { size = 2048, sha256 = "b5cdc0f461acb95c11da9805110a24916f360dd49174ac7cb86fafac9a943eb0", url = "https://github.com/Fldicoahkiin/openwarband-remaster/releases/download/originals/wrought_iron_height_b5cdc0f461ac.png" }

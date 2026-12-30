@@ -1,0 +1,32 @@
+# The name players will see in the credits. 玩家在致谢里看到的名字。
+author = "Flacier"
+# Your name on GitHub. 你的 GitHub 用户名。
+github = "Fldicoahkiin"
+# CC-BY-4.0: anyone may use it and has to name you. CC0-1.0: anyone may use it. 前一种用了要署你的名，后一种随便用。
+license = "CC-BY-4.0"
+# Programs you worked with. 用了什么软件。
+made_with = "Python with numpy, see make.py"
+# Which AI did what, with the name of the tool. "none" if there was no AI. 哪个 AI 做了什么，写工具名；没用就写 "none"。
+ai = "Claude Code wrote make.py"
+# Anything the reviewer should know. 想告诉审查的人的话。
+notes = "Each board is a piece of its own, so tables, casks and beams can be cut from single boards."
+
+# How many metres one repeat of the picture covers. Take this line out if the picture is for one object only.
+# 图案重复一次盖住多少米。只给一件物体用、不重复的贴图，删掉这一行。
+metres = 2.0
+# Original materials it can stand in for, on objects that nobody has remade. Names are in lists/props.csv.
+# 还没重做的物体上，它能代替哪些原版材质。名字在 lists/props.csv 里。
+replaces = ["planks", "planks_1"]
+# One line for each board: left edge, right edge, and how far down the picture it begins, in metres. The board runs down
+# from there, over the lower edge of the picture and on from the top. tools/kit.py cuts pieces from them.
+# 每块板一行：左边、右边、从图的上沿往下多远是板头，单位米。板从那里往下走，到图的下沿再从上沿接着。tools/kit.py 照它裁料。
+boards = [
+    [0.000, 0.262, 0.31], [0.262, 0.488, 1.42], [0.488, 0.771, 0.86], [0.771, 0.985, 1.77],
+    [0.985, 1.262, 0.12], [1.262, 1.506, 1.13], [1.506, 1.741, 0.58], [1.741, 2.000, 1.60],
+]
+
+[originals]
+color = { size = 4096, sha256 = "dae35983ba3057ad934c160d66df3938485d864d96a41ba5cd05634d58b9c2c9", url = "https://github.com/Fldicoahkiin/openwarband-remaster/releases/download/originals/old_planks_color_dae35983ba30.png" }
+normal = { size = 4096, sha256 = "94a45a827ebcbab5926be6a9f0a74a586122273eb02b86d9bc112c763474bf44", url = "https://github.com/Fldicoahkiin/openwarband-remaster/releases/download/originals/old_planks_normal_94a45a827ebc.png" }
+orm = { size = 4096, sha256 = "73243bc1d356f084fa301cc32c0e831321fc7eff091a65589f6359267ecdd49d", url = "https://github.com/Fldicoahkiin/openwarband-remaster/releases/download/originals/old_planks_orm_73243bc1d356.png" }
+height = { size = 4096, sha256 = "f1ae23678e6c1a3b68d3584ff8a1755183e08818e29cc6cd8c672a7fb3926c19", url = "https://github.com/Fldicoahkiin/openwarband-remaster/releases/download/originals/old_planks_height_f1ae23678e6c.png" }

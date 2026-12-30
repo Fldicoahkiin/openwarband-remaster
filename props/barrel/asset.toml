@@ -1,0 +1,12 @@
+# The name players will see in the credits. 玩家在致谢里看到的名字。
+author = "Flacier"
+# Your name on GitHub. 你的 GitHub 用户名。
+github = "Fldicoahkiin"
+# CC-BY-4.0: anyone may use it and has to name you. CC0-1.0: anyone may use it. 前一种用了要署你的名，后一种随便用。
+license = "CC-BY-4.0"
+# Programs you worked with. 用了什么软件。
+made_with = "Blender 5.3, see make.py"
+# Which AI did what, with the name of the tool. "none" if there was no AI. 哪个 AI 做了什么，写工具名；没用就写 "none"。
+ai = "Claude Code wrote make.py"
+# Anything the reviewer should know. 想告诉审查的人的话。
+notes = "The bilge, the hoops and the origin follow the original."
