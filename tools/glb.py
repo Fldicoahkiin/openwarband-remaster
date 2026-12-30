@@ -190,6 +190,7 @@ class File:
         source = packed or view
         number(source.get("buffer", 0), 0)
         start, length = number(source.get("byteOffset", 0), len(self.data)), number(source.get("byteLength"), len(self.data))
+        self.room(length)
         data = self.data[start:start + length]
         if len(data) != length: raise broken("data is cut off")
         stride = number(source.get("byteStride", 0), 256)
