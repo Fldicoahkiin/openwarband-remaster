@@ -43,3 +43,13 @@
 ## 通过以后
 
 用 **Squash and merge** 合并。标题 `feat: remake <网格>` 会成为提交说明；PR 里写了认领 issue 的编号，认领会自动关闭。
+
+PR 带来大图的，工作流会把它们从贡献者的 fork 搬进本仓库的 Release，再开一个 `chore: take originals from our own release`，里面只改地址。批准它的检查并合并，要赶在贡献者删掉 fork 之前。
+
+<a id="packs"></a>
+## 给玩家打包
+
+```sh
+python tools/build.py --size 1024 2048 4096
+gh release create <版本号> dist/*.zip --title "<版本号>" --generate-notes
+```

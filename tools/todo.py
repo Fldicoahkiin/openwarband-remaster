@@ -15,14 +15,11 @@ import collections
 import json
 import os
 import pathlib
-import re
 import sys
 import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from common import BUDGETS, HOME, PROPS, REPOSITORY, SKIPPED, box, budget, categories, chinese, gh, say, stop, table
-
-TITLE = re.compile(r"(?:claim|feat): (?:remake )?([a-z0-9_]+)")
+from common import BUDGETS, CLAIM, HOME, PROPS, REMAKE, REPOSITORY, SKIPPED, box, budget, categories, chinese, gh, say, stop, table
 
 
 def taken():
@@ -37,10 +34,12 @@ def taken():
             except OSError: return None
         things = json.loads(text)
         for thing in things:
-            found = TITLE.fullmatch(str(thing.get("title", "")).strip())
+            title = str(thing.get("title", "")).strip()
+            found = CLAIM.fullmatch(title) or REMAKE.fullmatch(title)
             if not found: continue
+            name = found[1].lower()
             state = "review" if "pull_request" in thing else "claimed"
-            if found[1] not in out or state == "review" and out[found[1]][0] == "claimed": out[found[1]] = state, int(thing["number"])
+            if name not in out or state == "review" and out[name][0] == "claimed": out[name] = state, int(thing["number"])
         if len(things) < 100: break
     return out
 

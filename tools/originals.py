@@ -16,6 +16,10 @@
       Fetches them again, for example to review or change a material of somebody else.
       再下载回来，例如审查或修改别人的材质时。
 
+  python tools/originals.py --collect owner/openwarband-remaster
+      Run by a workflow after merging: copies pictures that are still in forks into this repository's own release.
+      合并以后由工作流运行：把还在别人 fork 里的大图搬进本仓库自己的 Release。
+
 Pictures up to 1024 pixels need no upload: what is in the repository is the original.
 不超过 1024 像素的图不用上传，仓库里的就是原件。"""
 
@@ -133,16 +137,29 @@ def pack(name):
         print(say(f"Now upload the full size: python tools/originals.py {name} --upload you/openwarband-remaster", f"接着上传大图：python tools/originals.py {name} --upload 你的用户名/openwarband-remaster"))
 
 
-def upload(name, repository, release="originals"):
+def shelf(repository, room=len(KINDS)):
+    """The release that takes new pictures, and the names in all of them. GitHub allows 1,000 files in one."""
+    names, number = set(), 0
+    while True:
+        number += 1
+        release = "originals" if number == 1 else f"originals-{number}"
+        here = gh("release", "view", release, "--repo", repository, "--json", "assets", "--jq", ".assets[].name")
+        if here is None:
+            if gh("release", "create", release, "--repo", repository, "--prerelease", "--title", release.capitalize(), "--notes", "Full-size pictures of materials. 材质的大图。") is None:
+                stop(f"Could not create a release in {repository}. Is `gh auth login` done, and is it your fork?", f"没法在 {repository} 里建 Release。运行过 `gh auth login` 吗？它是你的 fork 吗？")
+            here = ""
+        names |= set(here.split())
+        if len(here.split()) + room <= 1000: return release, names
+
+
+def upload(name, repository):
+    """Puts the pictures of a material into a release and notes the addresses. What is there already stays."""
     originals = noted(name)
-    if gh("release", "view", release, "--repo", repository) is None:
-        if gh("release", "create", release, "--repo", repository, "--prerelease", "--title", "Originals", "--notes", "Full-size pictures of materials.") is None:
-            stop(f"Could not create a release in {repository}. Is `gh auth login` done, and is it your fork?", f"没法在 {repository} 里建 Release。运行过 `gh auth login` 吗？它是你的 fork 吗？")
-    there = (gh("release", "view", release, "--repo", repository, "--json", "assets", "--jq", ".assets[].name") or "").split()
+    release, there = shelf(repository)
     for kind, original in originals.items():
         if original["url"].startswith(f"https://github.com/{repository}/") and original["url"].rsplit("/", 1)[1] in there: continue
-        path = HOME / "originals" / name / f"{kind}.png"
-        if hashlib.sha256(path.read_bytes()).hexdigest() != original["sha256"]: stop(f"{path.name} has changed. First run: python tools/originals.py {name}", f"{path.name} 改过了。先运行：python tools/originals.py {name}")
+        path = inside(HOME / "originals" / name / f"{kind}.png", HOME / "originals")
+        if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != original["sha256"]: stop(f"originals/{name}/{path.name} is missing or has changed. First run: python tools/originals.py {name}", f"originals/{name}/{path.name} 不在或改过了。先运行：python tools/originals.py {name}")
         named = path.with_name(f"{name}_{kind}_{original['sha256'][:12]}.png")
         path.rename(named)
         try: done = gh("release", "upload", release, str(named), "--repo", repository, "--clobber", timeout=900)
@@ -151,6 +168,14 @@ def upload(name, repository, release="originals"):
         original["url"] = f"https://github.com/{repository}/releases/download/{release}/{named.name}"
         note(name, originals)
         print(original["url"])
+
+
+def collect(repository):
+    for path in sorted((HOME / "materials").glob("*/material.toml")):
+        name = path.parent.name
+        if not NAME.fullmatch(name) or all(original["url"].startswith(f"https://github.com/{repository}/") for original in noted(name).values()): continue
+        download(name)
+        upload(name, repository)
 
 
 def download(name):
@@ -166,11 +191,13 @@ def download(name):
 
 if __name__ == "__main__":
     options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    options.add_argument("material")
+    options.add_argument("material", nargs="?")
     options.add_argument("--upload", metavar="OWNER/REPOSITORY")
     options.add_argument("--download", action="store_true")
+    options.add_argument("--collect", metavar="OWNER/REPOSITORY")
     options = options.parse_args()
-    if not NAME.fullmatch(options.material): stop("A material has a name of small letters, digits and _.", "材质的名字只用小写字母、数字和 _。")
+    if options.collect: sys.exit(collect(options.collect))
+    if not NAME.fullmatch(options.material or ""): stop("A material has a name of small letters, digits and _.", "材质的名字只用小写字母、数字和 _。")
     if options.upload: upload(options.material, options.upload)
     elif options.download: download(options.material)
     else: pack(options.material)

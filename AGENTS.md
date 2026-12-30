@@ -24,7 +24,7 @@ Look at `props/barrel/preview.webp` and read `props/barrel/make.py` before you s
 
 ## The way through
 
-**1. Choose.** `python tools/todo.py` lists the next free objects, the most wanted first. If the person named one, run `python tools/todo.py <name>`: exit code 0 means free, 3 means done, taken or not needed. For a first try, prefer something small.
+**1. Choose.** `python tools/todo.py` lists the next free objects, the most wanted first. The same data for programs is in [progress.json](https://fldicoahkiin.github.io/openwarband-remaster/progress.json). If the person named one, run `python tools/todo.py <name>`: exit code 0 means free, 3 means done, taken or not needed. For a first try, prefer something small.
 
 **2. Claim.** Ask the person whether you may post in their name, then:
 

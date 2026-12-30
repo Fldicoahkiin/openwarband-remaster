@@ -30,7 +30,9 @@ python tools/todo.py --scene scn_town_1_tavern    # everything in one scene, and
 python tools/todo.py bucket_b                     # size, triangles, scenes, and whether it is free
 ```
 
-Then claim it, so that two people do not make the same thing: open [a claim](https://github.com/Fldicoahkiin/openwarband-remaster/issues/new?template=claim.yml) and write the name of the mesh. The first claim counts. If nothing happens for three weeks, others may take it over. If you cannot go on, close the claim.
+[The progress page](https://fldicoahkiin.github.io/openwarband-remaster/?lang=en) shows the same, with filters and pictures.
+
+Then claim it, so that two people do not make the same thing: press **Claim** on that page, or open [a claim](https://github.com/Fldicoahkiin/openwarband-remaster/issues/new?template=claim.yml) and write the name of the mesh. The first claim counts. After 14 days without a word you are asked whether you are still at it, and 7 days later the object is free again; an answer is enough to keep it. Once your pull request is open, there is no limit. If you cannot go on, close the claim.
 
 <a id="order"></a>
 ### What comes first

@@ -30,7 +30,9 @@ python tools/todo.py --scene scn_town_1_tavern    # 一个场景里的全部物�
 python tools/todo.py bucket_b                     # 一件的尺寸、面数、所在场景，有没有人在做
 ```
 
-挑好以后先认领，免得两个人做同一件：开一个[认领 issue](https://github.com/Fldicoahkiin/openwarband-remaster/issues/new?template=claim.yml)，写上网格名。先认领的算数。三周没有动静，别人可以接手。做不下去了，把 issue 关掉就行。
+[进度页](https://fldicoahkiin.github.io/openwarband-remaster/?lang=zh)上也能看，可以筛选，做好的有图。
+
+挑好以后先认领，免得两个人做同一件：在进度页上点“认领”，或者开一个[认领 issue](https://github.com/Fldicoahkiin/openwarband-remaster/issues/new?template=claim.yml)，写上网格名。先认领的算数。14 天没有动静会留言问你还做不做，再过 7 天就放回待认领，回一句话就能留住。PR 提了以后不限时间。做不下去了，把 issue 关掉就行。
 
 <a id="order"></a>
 ### 先做哪些

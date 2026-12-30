@@ -11,6 +11,9 @@ import sys
 HOME = pathlib.Path(__file__).resolve().parent.parent
 NAME = re.compile(r"[a-z0-9_]{1,63}")
 REPOSITORY = "Fldicoahkiin/openwarband-remaster"
+# Titles of issues and pull requests that belong to one prop.
+CLAIM = re.compile(r"claim: *([a-z0-9_]{1,63})", re.I)
+REMAKE = re.compile(r"feat: remake ([a-z0-9_]{1,63})")
 LEVELS = ("", ".lod1", ".lod2", ".lod3")
 
 # Kinds of props and textures in lists/categories.csv, with their Chinese names.
@@ -90,6 +93,7 @@ def budget(row, category):
     if longest < 0.45: return "small"
     if category in ("houses", "castles", "ruins") and longest >= 3: return "building"
     if category in ("furniture", "containers", "cloth", "lights", "map_icons") or longest < 2.6: return "medium"
+    if category in ("food_and_goods", "nature", "other") and longest < 8: return "medium"
     return "large"
 
 

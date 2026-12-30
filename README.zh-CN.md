@@ -2,6 +2,8 @@
 
 [English](README.md) · **简体中文**
 
+[![场景换新了多少](https://fldicoahkiin.github.io/openwarband-remaster/badge.svg)](https://fldicoahkiin.github.io/openwarband-remaster/?lang=zh)
+
 给《骑马与砍杀：战团》的场景重新做的模型和材质：房屋、城堡、家具、木桶、面包。全部由玩家从头制作，由开源引擎 [OpenWarband](https://github.com/Fldicoahkiin/openwarband) 读取。
 
 ![木桶的四个角度](props/barrel/preview.webp)
@@ -9,7 +11,7 @@
 <a id="state"></a>
 ## 做到哪了
 
-刚刚开始。做好的有一件物体，就是木桶，还有它用的两种材质。要做的都在 [`lists/props.csv`](lists/props.csv) 里：981 种场景物体的网格、68 间室内、179 个大地图图标。盔甲、武器、马、人、地面、植物和界面的贴图放在第二阶段，[`lists/textures.csv`](lists/textures.csv) 已经列好。
+[进度页](https://fldicoahkiin.github.io/openwarband-remaster/?lang=zh)按场景和分类列出哪些做好了、哪些有人在做、哪些等人认领，每次有变化都会重新统计。一共有 961 种场景物体、68 间室内和 179 个大地图图标。盔甲、武器、马、人、地面、植物和界面的贴图放在第二阶段，[`lists/textures.csv`](lists/textures.csv) 已经列好。
 
 **玩家现在还不能安装。** 引擎读取它的部分还在做。做好以后，[Releases](https://github.com/Fldicoahkiin/openwarband-remaster/releases) 里会有贴图 1024、2048 和 4096 像素的三种包。
 
@@ -20,6 +22,7 @@
 
 | 你想 | 读 |
 |---|---|
+| 挑一件 | [进度页](https://fldicoahkiin.github.io/openwarband-remaster/?lang=zh&state=open)，上面有认领按钮 |
 | 做一件物体或一种材质 | [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)，从挑选到合并一步步写 |
 | 让自己的 AI 来做 | 对它说：“读 AGENTS.md，做下一件没人做的。” |
 | 审查别人做的 | [REVIEW.zh-CN.md](REVIEW.zh-CN.md) |

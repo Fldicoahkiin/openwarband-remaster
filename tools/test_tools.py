@@ -20,11 +20,17 @@ from PIL import Image
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 os.environ["REMASTER_LANG"] = "en"
 import argparse
+import datetime
+import hashlib
+import zipfile
 
+import build
 import check
+import claims
 import common
 import glb
 import originals
+import progress
 
 MESH = "bucket_b"
 LOW, HIGH = common.box(next(row for row in common.table("props") if row["mesh"] == MESH))
@@ -196,6 +202,14 @@ class Rules(unittest.TestCase):
                 for index in range(12, 20): file.view(index)
         self.assertLessEqual(sum(sizes), glb.MOST_UNPACKED)
 
+    def test_overlapping_views(self):
+        """Views that are not compressed are copied too, and may all lie in the same place."""
+        self.write(change=lambda tree: tree["bufferViews"].extend([{"buffer": 0, "byteLength": 100_000}] * 400))
+        file, copied = glb.File(self.prop / f"{MESH}.glb"), 0
+        with unittest.mock.patch.object(glb, "MOST_UNPACKED", 1_000_000), self.assertRaises(glb.Bad):
+            for index in range(12, 412): copied += len(file.view(index)[0])
+        self.assertLessEqual(copied, 1_000_000)
+
     def test_too_many_views(self):
         self.write(change=lambda tree: tree["bufferViews"].extend([{"buffer": 0, "byteLength": 1}] * 600))
         self.assertRegex(self.found(), "bufferViews")
@@ -315,6 +329,119 @@ class Downloads(unittest.TestCase):
 
     def test_sent_on_elsewhere(self):
         with self.assertRaises(OSError): originals.OnlyGitHub().redirect_request(None, None, 302, "", {}, "https://example.com/x")
+
+
+class Collecting(unittest.TestCase):
+    def test_pictures_move_into_our_release(self):
+        picture, calls = b"a picture", []
+        checksum = hashlib.sha256(picture).hexdigest()
+
+        def github(*words, timeout=60):
+            calls.append(words)
+            if words[1] == "view": return "\n".join(f"old_{i}.png" for i in range(998)) if words[2] == "originals" else None
+            return ""
+
+        def fetched(address, _, path, folder):
+            path.parent.mkdir(parents=True)
+            path.write_bytes(picture)
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            form = root / "materials" / "plain" / "material.toml"
+            form.parent.mkdir(parents=True)
+            form.write_text(FORM + f'\n[originals]\ncolor = {{ size = 2048, sha256 = "{checksum}", url = "https://github.com/stranger/fork/releases/download/originals/x.png" }}\n')
+            with unittest.mock.patch.multiple(originals, HOME=root, gh=github, fetch=fetched), contextlib.redirect_stdout(io.StringIO()):
+                originals.collect("us/ours")
+                uploads = [call for call in calls if call[1] == "upload"]
+                self.assertEqual([call[2] for call in uploads], ["originals-2"])
+                self.assertIn(f'url = "https://github.com/us/ours/releases/download/originals-2/plain_color_{checksum[:12]}.png"', form.read_text())
+                self.assertTrue(form.read_text().startswith(FORM))
+                calls.clear()
+                originals.collect("us/ours")
+                self.assertEqual(calls, [])
+
+
+class Claims(unittest.TestCase):
+    NOW = datetime.datetime(2027, 1, 31, tzinfo=datetime.timezone.utc)
+
+    def decide(self, title="claim: bucket_b", number=5, days=0, comments=(), **more):
+        def ago(n): return (self.NOW - datetime.timedelta(days=n)).isoformat().replace("+00:00", "Z")
+        issue = {"title": title, "number": number, "created_at": ago(days)}
+        written = [{"user": {"login": who}, "body": body, "created_at": ago(n)} for who, body, n in comments]
+        return claims.decide(issue, written, self.NOW, **({"first": {"bucket_b": 5, "cup": 5}, "finished": {"barrel"}, "reviewed": set(), "wanted": {"bucket_b", "barrel", "cup"}} | more))
+
+    def test_quiet_claims(self):
+        reminder = (claims.BOT, claims.REMINDER, 7)
+        self.assertIsNone(self.decide(days=13))
+        self.assertEqual(self.decide(days=14), "remind")
+        self.assertIsNone(self.decide(days=40, comments=[("maker", "Half done", 3)]))
+        self.assertIsNone(self.decide(days=20, comments=[(claims.BOT, claims.REMINDER, 6)]))
+        self.assertEqual(self.decide(days=21, comments=[reminder]), "free")
+        self.assertIsNone(self.decide(days=21, comments=[reminder, ("maker", "Still here", 1)]))
+        self.assertEqual(self.decide(days=40, comments=[(claims.BOT, claims.REMINDER, 25), ("maker", "Still here", 20)]), "remind")
+
+    def test_somebody_else_writes_the_mark(self):
+        self.assertEqual(self.decide(days=30, comments=[("joker", claims.REMINDER, 20)]), "remind")
+
+    def test_in_review_is_never_quiet(self): self.assertIsNone(self.decide(days=90, reviewed={"bucket_b"}))
+    def test_double(self): self.assertEqual(self.decide(number=9), "double")
+    def test_finished(self): self.assertEqual(self.decide(title="Claim: barrel"), "done")
+
+    def test_unknown_name(self):
+        self.assertEqual(self.decide(title="claim: nothing"), "unknown")
+        self.assertIsNone(self.decide(title="claim: nothing", comments=[(claims.BOT, claims.UNKNOWN, 1)]))
+
+
+class Progress(unittest.TestCase):
+    @staticmethod
+    def pull(number, state, who, path, reviewers=()):
+        return {"number": number, "state": state, "author": who and {"login": who}, "files": {"nodes": [{"path": path}]}, "reviews": {"nodes": [{"author": {"login": one}} for one in reviewers]}}
+
+    def setUp(self):
+        pulls = [self.pull(3, "OPEN", "ann", "props/cup/cup.glb"), self.pull(1, "MERGED", "Fldicoahkiin", "props/barrel/barrel.glb", ("bob", "Fldicoahkiin", "bob")),
+                 self.pull(2, "MERGED", "ann", "tools/check.py", ("bob",)), self.pull(4, "OPEN", None, "props/../../x/y")]
+        issues = [{"number": 7, "title": "claim: bucket_b", "author": {"login": "cy"}}, {"number": 8, "title": "claim: bucket_b", "author": {"login": "dee"}}, {"number": 9, "title": "claim: cup", "author": {"login": "cy"}},
+                  {"number": 10, "title": "claim: jug", "author": {"login": '"><script>'}}, {"number": 11, "title": "claim: <img src=x>", "author": {"login": "cy"}}]
+        self.data, self.scenes = progress.gather(pulls, issues)
+        self.items = {item["name"]: item for item in self.data["items"]}
+
+    def test_states(self):
+        self.assertEqual({name: (self.items[name]["state"], self.items[name].get("number"), self.items[name].get("github")) for name in ("cup", "bucket_b", "jug", "sack")},
+                         {"cup": ("review", 3, "ann"), "bucket_b": ("claimed", 7, "cy"), "jug": ("claimed", 10, ""), "sack": ("open", None, None)})
+        self.assertEqual(self.items["barrel"]["state"], "done")
+        self.assertNotIn("barrier_8m", self.items)
+
+    def test_nothing_strange_gets_through(self): self.assertNotRegex(json.dumps(self.data), "script|img src|\\.\\./")
+
+    def test_people(self): self.assertEqual({one["github"]: (one["made"], one["reviewed"]) for one in self.data["people"]}["bob"], (0, 1))
+
+    def test_sums(self):
+        placed = {row["mesh"]: int(row["placed"]) for row in common.table("props")}
+        total = self.data["total"]
+        self.assertEqual(total["placed"]["done"], sum(placed[name] for name, item in self.items.items() if item["state"] == "done"))
+        self.assertEqual(total["kinds"]["total"], sum(group["kinds"]["total"] for group in self.data["categories"]))
+        self.assertEqual(sum(total["states"].values()), len(self.items))
+
+    def test_page(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = pathlib.Path(folder) / "page"
+            progress.write(out, self.data, self.scenes)
+            self.assertEqual(json.loads((out / "progress.json").read_text(encoding="utf-8"))["total"], self.data["total"])
+            self.assertTrue((out / "previews" / "barrel.webp").exists() and (out / "index.html").exists())
+            self.assertIn(f"{self.data['total']['placed']['share']:.1%}", (out / "badge.svg").read_text())
+
+
+class Packs(unittest.TestCase):
+    def test_what_the_engine_reads(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            with zipfile.ZipFile(build.build(1024, pathlib.Path(folder))) as pack:
+                names = set(pack.namelist())
+                self.assertLessEqual({"remaster/meshes/barrel.glb", "remaster/materials/old_planks/color.webp", "remaster/materials/old_planks/normal.webp", "remaster/materials/old_planks/orm.webp", "remaster/replace.lua"}, names)
+                self.assertIn('["planks_1"] = "old_planks"', pack.read("remaster/replace.lua").decode())
+                self.assertIn("barrel: Flacier", pack.read("remaster/CREDITS.txt").decode())
+
+    def test_two_for_one(self):
+        with self.assertRaisesRegex(SystemExit, "Both a and b"): build.replacements({"a": {"replaces": ["planks"]}, "b": {"replaces": ["planks"]}})
 
 
 class Lists(unittest.TestCase):

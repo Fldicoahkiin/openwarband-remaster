@@ -43,3 +43,13 @@ Say what you see, where, and what would solve it: "The handle ends 2 cm above th
 ## After approving
 
 Merge with **Squash and merge**. The title `feat: remake <mesh>` becomes the commit, and the claim closes by itself if the pull request names it.
+
+If the pull request brought full-size pictures, a workflow copies them from the fork into the releases of this repository and opens `chore: take originals from our own release`. Only addresses change in it. Approve its checks and merge it before the contributor deletes the fork.
+
+<a id="packs"></a>
+## Making packs for players
+
+```sh
+python tools/build.py --size 1024 2048 4096
+gh release create <version> dist/*.zip --title "<version>" --generate-notes
+```

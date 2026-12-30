@@ -7,3 +7,4 @@ site-build/
 __pycache__/
 *.blend1
 .DS_Store
+pr.md

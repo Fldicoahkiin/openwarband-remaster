@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>OpenWarband Remaster</title>
+<meta name="description" content="What is remade, what is being made and what is free. 哪些已经重做，哪些有人在做，哪些等人认领。">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="./">OpenWarband Remaster</a>
+  <nav>
+    <a data-text="join" data-page="CONTRIBUTING"></a>
+    <a href="https://github.com/Fldicoahkiin/openwarband-remaster">GitHub</a>
+    <button type="button" id="language" lang="zh"></button>
+  </nav>
+</header>
+<main>
+  <section class="total" aria-labelledby="total-title">
+    <h1 id="total-title"><span class="percent" id="percent">–</span> <span id="percent-text"></span></h1>
+    <div class="bar large" id="total-bar" aria-hidden="true"></div>
+    <ul class="states" id="states"></ul>
+  </section>
+
+  <section aria-labelledby="first-title">
+    <h2 id="first-title" data-text="first"></h2>
+    <ol class="first" id="first"></ol>
+  </section>
+
+  <section aria-labelledby="browse-title" id="browse">
+    <h2 id="browse-title" data-text="browse"></h2>
+    <div class="filters" id="filters">
+      <label class="wide"><span data-text="search"></span><input type="search" id="search" autocomplete="off" spellcheck="false" placeholder="bucket"></label>
+      <label><span data-text="state"></span><select id="state"></select></label>
+      <label><span data-text="category"></span><select id="category"></select></label>
+      <label><span data-text="scene"></span><input id="scene" list="scenes" autocomplete="off" spellcheck="false" placeholder="scn_town_1_tavern"><datalist id="scenes"></datalist></label>
+      <label><span data-text="triangles"></span><select id="triangles"></select></label>
+      <label><span data-text="sort"></span><select id="sort"></select></label>
+    </div>
+    <p class="found"><span id="found" role="status"></span> <button type="button" class="quiet" id="clear" data-text="clear" hidden></button></p>
+    <ul class="items" id="items"></ul>
+    <button type="button" class="more" id="more" hidden></button>
+  </section>
+
+  <section aria-labelledby="categories-title">
+    <h2 id="categories-title" data-text="categories"></h2>
+    <ul class="categories" id="categories"></ul>
+  </section>
+
+  <section aria-labelledby="people-title">
+    <h2 id="people-title" data-text="people"></h2>
+    <table class="people"><thead><tr><th scope="col" data-text="person"></th><th scope="col" data-text="made"></th><th scope="col" data-text="reviewed"></th></tr></thead><tbody id="people"></tbody></table>
+  </section>
+
+  <section aria-labelledby="textures-title">
+    <h2 id="textures-title" data-text="textures"></h2>
+    <p data-text="textures-text"></p>
+    <ul class="textures" id="textures"></ul>
+  </section>
+</main>
+<footer>
+  <p><span id="generated"></span> · <a href="progress.json">progress.json</a> · <a href="scenes.json">scenes.json</a></p>
+  <p data-text="legal"></p>
+</footer>
+<noscript>This page needs JavaScript. The same numbers are in progress.json. 这一页需要 JavaScript，同样的数据在 progress.json 里。</noscript>
+</body>
+</html>
