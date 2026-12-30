@@ -462,9 +462,9 @@ class Packs(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
             with zipfile.ZipFile(build.build(1024, pathlib.Path(folder))) as pack:
                 names = set(pack.namelist())
-                self.assertLessEqual({"remaster/meshes/barrel.glb", "remaster/materials/old_planks/color.webp", "remaster/materials/old_planks/normal.webp", "remaster/materials/old_planks/orm.webp", "remaster/replace.lua"}, names)
-                self.assertIn('["planks_1"] = "old_planks"', pack.read("remaster/replace.lua").decode())
-                self.assertIn("barrel: Flacier", pack.read("remaster/CREDITS.txt").decode())
+                self.assertLessEqual({f"openwarband-remaster/remaster/{name}" for name in ("meshes/barrel.glb", "materials/old_planks/color.webp", "materials/old_planks/normal.webp", "materials/old_planks/orm.webp", "replace.lua")}, names)
+                self.assertIn('["planks_1"] = "old_planks"', pack.read("openwarband-remaster/remaster/replace.lua").decode())
+                self.assertIn("barrel: Flacier", pack.read("openwarband-remaster/remaster/CREDITS.txt").decode())
 
     def test_two_for_one(self):
         with self.assertRaisesRegex(SystemExit, "Both a and b"): build.replacements({"a": {"replaces": ["planks"]}, "b": {"replaces": ["planks"]}})

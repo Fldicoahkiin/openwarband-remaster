@@ -6,8 +6,8 @@
   python tools/build.py --size 1024 2048 4096      Also downloads the full-size pictures to originals/
                                                    另外把大图下载到 originals/
 
-Writes dist/openwarband-remaster-<size>.zip. This is what the engine reads:
-写出 dist/openwarband-remaster-<大小>.zip，里面是引擎读的样子：
+Writes dist/openwarband-remaster-<size>.zip. It holds one plugin of OpenWarband, the folder openwarband-remaster:
+写出 dist/openwarband-remaster-<大小>.zip，里面是 OpenWarband 的一个插件，文件夹 openwarband-remaster：
 
   remaster/meshes/<mesh>.glb
   remaster/materials/<name>/color.webp, normal.webp, orm.webp, emission.webp
@@ -32,6 +32,7 @@ from common import HOME, REPOSITORY, plain, stop
 SIZES = (1024, 2048, 4096)
 # The engine does not use height maps yet.
 KINDS = ("color", "normal", "orm", "emission")
+FOLDER = "openwarband-remaster/remaster"
 
 
 def forms(kind, form):
@@ -75,7 +76,7 @@ def build(size, out):
     props, materials = forms("props", "asset.toml"), forms("materials", "material.toml")
     path = out / f"openwarband-remaster-{size}.zip"
     with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as pack:
-        def put(name, data): pack.writestr(zipfile.ZipInfo(f"remaster/{name}", (2026, 1, 1, 0, 0, 0)), data)
+        def put(name, data): pack.writestr(zipfile.ZipInfo(f"{FOLDER}/{name}", (2026, 1, 1, 0, 0, 0)), data)
 
         for name in props: put(f"meshes/{name}.glb", (HOME / "props" / name / f"{name}.glb").read_bytes())
         for name in materials:

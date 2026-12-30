@@ -13,7 +13,7 @@ New models and materials for the scenes of Mount & Blade: Warband: houses, castl
 
 [The progress page](https://fldicoahkiin.github.io/openwarband-remaster/?lang=en) shows what is finished, what somebody is making and what is free, for each scene and category, and is counted anew after every change. In all there are 961 scene props, 68 rooms and 179 icons of the campaign map. The textures of armor, weapons, horses, people, ground, plants and menus follow in a second stage; [`lists/textures.csv`](lists/textures.csv) lists them already.
 
-**Players cannot install it yet.** The engine is still learning to load it. When that works, the [releases](https://github.com/Fldicoahkiin/openwarband-remaster/releases) will hold packs with textures of 1024, 2048 and 4096 pixels.
+**To see it in the game,** `python tools/build.py` packs what is finished into `dist/openwarband-remaster-1024.zip`. Unpack it into the [folder of plugins](https://github.com/Fldicoahkiin/openwarband/blob/main/docs/remaster.md#use) of OpenWarband. `--size 2048 4096` gives finer textures. Packs for players to download will be in the [releases](https://github.com/Fldicoahkiin/openwarband-remaster/releases).
 
 <a id="join"></a>
 ## Make something

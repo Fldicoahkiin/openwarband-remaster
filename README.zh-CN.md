@@ -13,7 +13,7 @@
 
 [进度页](https://fldicoahkiin.github.io/openwarband-remaster/?lang=zh)按场景和分类列出哪些做好了、哪些有人在做、哪些等人认领，每次有变化都会重新统计。一共有 961 种场景物体、68 间室内和 179 个大地图图标。盔甲、武器、马、人、地面、植物和界面的贴图放在第二阶段，[`lists/textures.csv`](lists/textures.csv) 已经列好。
 
-**玩家现在还不能安装。** 引擎读取它的部分还在做。做好以后，[Releases](https://github.com/Fldicoahkiin/openwarband-remaster/releases) 里会有贴图 1024、2048 和 4096 像素的三种包。
+**在游戏里看：** `python tools/build.py` 把做好的打成 `dist/openwarband-remaster-1024.zip`，解压到 OpenWarband 的[插件文件夹](https://github.com/Fldicoahkiin/openwarband/blob/main/docs/zh-CN/remaster.md#use)就行。加上 `--size 2048 4096`，贴图更细。给玩家直接下载的包以后放在 [Releases](https://github.com/Fldicoahkiin/openwarband-remaster/releases)。
 
 <a id="join"></a>
 ## 来做一件
