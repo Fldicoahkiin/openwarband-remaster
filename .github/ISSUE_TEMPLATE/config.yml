@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: How to take part · 怎样参与
+    url: https://github.com/Fldicoahkiin/openwarband-remaster/blob/main/CONTRIBUTING.zh-CN.md
+    about: From choosing an object to merging it, in English and Chinese. 从挑一件到合并，中英文都有。

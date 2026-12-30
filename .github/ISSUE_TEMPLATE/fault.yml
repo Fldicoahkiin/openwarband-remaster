@@ -1,0 +1,22 @@
+name: Something is wrong · 报告毛病
+description: An object looks wrong, or a tool does not work. 某件物体不对，或者工具出错。
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not attach files of the game. 请不要附上游戏的文件。
+  - type: input
+    id: what
+    attributes:
+      label: Which object, material or tool? · 哪件物体、材质或工具？
+      placeholder: barrel
+    validations:
+      required: true
+  - type: textarea
+    id: fault
+    attributes:
+      label: What is wrong, and what did you expect? · 哪里不对，本来应该怎样？
+      description: A picture helps. For a tool, add the command and what it printed. 最好附图。工具出错时附上命令和它的输出。
+    validations:
+      required: true

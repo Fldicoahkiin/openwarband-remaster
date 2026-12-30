@@ -1,0 +1,34 @@
+# OpenWarband Remaster
+
+[English](README.md) · **简体中文**
+
+给《骑马与砍杀：战团》的场景重新做的模型和材质：房屋、城堡、家具、木桶、面包。全部由玩家从头制作，由开源引擎 [OpenWarband](https://github.com/Fldicoahkiin/openwarband) 读取。
+
+![木桶的四个角度](props/barrel/preview.webp)
+
+<a id="state"></a>
+## 做到哪了
+
+刚刚开始。做好的有一件物体，就是木桶，还有它用的两种材质。要做的都在 [`lists/props.csv`](lists/props.csv) 里：981 种场景物体的网格、68 间室内、179 个大地图图标。盔甲、武器、马、人、地面、植物和界面的贴图放在第二阶段，[`lists/textures.csv`](lists/textures.csv) 已经列好。
+
+**玩家现在还不能安装。** 引擎读取它的部分还在做。做好以后，[Releases](https://github.com/Fldicoahkiin/openwarband-remaster/releases) 里会有贴图 1024、2048 和 4096 像素的三种包。
+
+<a id="join"></a>
+## 来做一件
+
+可以自己动手，也可以让 Claude Code、Codex 这类 AI 在 Blender 里做。
+
+| 你想 | 读 |
+|---|---|
+| 做一件物体或一种材质 | [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)，从挑选到合并一步步写 |
+| 让自己的 AI 来做 | 对它说：“读 AGENTS.md，做下一件没人做的。” |
+| 审查别人做的 | [REVIEW.zh-CN.md](REVIEW.zh-CN.md) |
+
+第一个目标是[把一间酒馆全部换新](CONTRIBUTING.zh-CN.md#order)。
+
+<a id="license"></a>
+## 许可证
+
+代码用 [MIT 许可证](LICENSE)。模型和材质用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans) 或 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.zh-hans)，每个文件夹里的 `asset.toml` 或 `material.toml` 写明用哪一种、谁做的。
+
+这是非官方项目，和 TaleWorlds Entertainment 没有关系，也不附带游戏的文件。Mount & Blade（骑马与砍杀）是 TaleWorlds Entertainment 的商标。

@@ -1,0 +1,22 @@
+name: Claim an object · 认领一件
+description: Say what you are making, so that nobody else makes the same. 说一声你在做哪件，免得别人也做。
+title: "claim: "
+labels: [claim]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write the name of the mesh behind `claim: ` in the title too, for example `claim: bucket_b`. The names are in [lists/props.csv](https://github.com/Fldicoahkiin/openwarband-remaster/blob/main/lists/props.csv).
+        标题里 `claim: ` 后面也写上网格名，例如 `claim: bucket_b`。名字在 [lists/props.csv](https://github.com/Fldicoahkiin/openwarband-remaster/blob/main/lists/props.csv) 里。
+  - type: input
+    id: mesh
+    attributes:
+      label: Mesh · 网格名
+      placeholder: bucket_b
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything to add? · 还有什么要说的？
+      description: How you will make it, or a new material you need. 打算怎样做，或者需要什么新材质。
