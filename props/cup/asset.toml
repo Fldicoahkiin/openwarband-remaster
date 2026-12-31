@@ -1,0 +1,6 @@
+author = "Fldicoahkiin"
+github = "Fldicoahkiin"
+license = "CC-BY-4.0"
+made_with = "Blender 5.3.1, Python, tools/kit.py"
+ai = "OpenAI Codex designed the vessel and wrote the geometry, UVs and two reduced profiles. Codex also made the procedural ceramic, inspected the renders and revised the asset."
+notes = "An original wheel-thrown cup based on the mesh name and bounding box in lists/props.csv. No game files were used. The profile and finish are an interpretation. No collision body is listed."

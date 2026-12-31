@@ -1,0 +1,7 @@
+author = "Fldicoahkiin"
+github = "Fldicoahkiin"
+license = "CC-BY-4.0"
+made_with = "Python 3.12, NumPy, Pillow, tools/surface.py and tools/originals.py"
+ai = "OpenAI Codex wrote and refined the procedural clay, slip and glaze generator and reviewed the result in Blender."
+notes = "One UV atlas for cup. The four maps come from the same wheel marks, slip, glaze and wear masks. No external images or game assets."
+replaces = []
